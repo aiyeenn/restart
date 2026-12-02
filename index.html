@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ReStart — Relief & Recovery</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{
+  --sage:#8CA98B; --sage-d:#6E8F6D; --sage-l:#D9E6D6; --sage-xl:#F1F6EF;
+  --ink:#1E241C; --white:#FFFFFF; --grey:#5C665A; --line:#DDE5DB;
+  --danger:#C0563F; --amber:#C99A3C;
+}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,sans-serif;}
+body{background:var(--sage-xl);color:var(--ink);min-height:100vh;}
+.hidden{display:none!important;}
+
+/* ---------- LOGIN ---------- */
+#loginPage{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;}
+.logo-leaf{font-size:52px;}
+#loginPage h1{font-size:34px;letter-spacing:1px;margin-top:8px;}
+#loginPage h1 span{color:var(--sage-d);}
+.tagline{max-width:520px;color:var(--grey);margin:14px 0 30px;line-height:1.6;font-size:15px;}
+.login-card{background:var(--white);border:1px solid var(--line);border-radius:18px;padding:28px 24px;width:100%;max-width:420px;box-shadow:0 8px 30px rgba(110,143,109,.15);}
+.login-card label{display:block;text-align:left;font-size:14px;font-weight:600;margin-bottom:6px;}
+.login-card input{width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:10px;font-size:16px;outline:none;}
+.login-card input:focus{border-color:var(--sage-d);}
+.btn{background:var(--sage-d);color:#fff;border:none;border-radius:10px;padding:13px 20px;font-size:15px;font-weight:600;cursor:pointer;width:100%;margin-top:14px;}
+.btn:hover{background:var(--sage-d);filter:brightness(1.08);}
+.login-note{font-size:12px;color:var(--grey);margin-top:12px;text-align:left;}
+.err{color:var(--danger);font-size:13px;margin-top:10px;text-align:left;}
+.login-footer{margin-top:26px;font-size:12px;color:var(--grey);}
+
+/* ---------- APP SHELL ---------- */
+#app{max-width:520px;margin:0 auto;min-height:100vh;background:var(--white);display:flex;flex-direction:column;box-shadow:0 0 40px rgba(0,0,0,.06);}
+.banner{background:linear-gradient(135deg,var(--sage-d),var(--sage));color:#fff;padding:16px 18px;display:flex;align-items:center;justify-content:space-between;}
+.banner .who{font-size:13px;opacity:.9;}
+.banner h2{font-size:18px;font-weight:600;}
+.banner button{background:rgba(255,255,255,.2);color:#fff;border:none;border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer;}
+.gps-row{display:flex;gap:8px;align-items:center;padding:10px 18px;background:var(--sage-l);font-size:12.5px;color:var(--ink);}
+.gps-dot{width:9px;height:9px;border-radius:50%;background:var(--sage-d);flex:none;}
+
+/* feature grid */
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:18px;}
+.feature{background:var(--sage-xl);border:1.5px solid var(--line);border-radius:14px;padding:14px 6px;text-align:center;cursor:pointer;transition:.15s;}
+.feature:hover{background:var(--sage-l);transform:translateY(-2px);}
+.feature .ic{font-size:28px;}
+.feature .nm{font-size:11.5px;margin-top:6px;font-weight:600;color:var(--ink);}
+
+/* news ticker */
+.news-wrap{padding:0 18px 8px;}
+.news-wrap h3{font-size:13px;color:var(--grey);margin-bottom:8px;}
+.news-scroll{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;}
+.news-card{flex:0 0 230px;background:var(--white);border:1px solid var(--line);border-left:4px solid var(--amber);border-radius:10px;padding:10px;font-size:12px;}
+.news-card b{display:block;font-size:12.5px;margin-bottom:3px;}
+.news-card .lv{color:var(--danger);font-weight:700;}
+
+/* page */
+.page{flex:1;display:flex;flex-direction:column;}
+.page-head{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--white);z-index:5;}
+.page-head h2{font-size:18px;flex:1;}
+.back{background:var(--sage-l);border:none;border-radius:8px;padding:7px 13px;font-size:14px;cursor:pointer;color:var(--sage-d);font-weight:700;}
+.body{padding:16px 18px 110px;overflow-y:auto;flex:1;}
+.card{background:var(--white);border:1.5px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px;}
+.card h3{font-size:15px;margin-bottom:10px;color:var(--sage-d);}
+.field{margin-bottom:12px;}
+.field label{display:block;font-size:12.5px;font-weight:600;margin-bottom:4px;}
+.field input,.field select,.field textarea{width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:9px;font-size:14px;}
+.field input:focus,.field select:focus{border-color:var(--sage-d);outline:none;}
+.btn2{background:var(--sage-d);color:#fff;border:none;border-radius:9px;padding:11px 18px;font-size:14px;font-weight:600;cursor:pointer;}
+.btn2.light{background:var(--sage-l);color:var(--sage-d);}
+.btn2.danger{background:var(--danger);}
+.row{display:flex;gap:10px;}
+.row>*{flex:1;}
+.muted{color:var(--grey);font-size:12.5px;}
+.big{font-size:22px;font-weight:700;color:var(--sage-d);}
+
+/* checklist */
+.chk{display:flex;align-items:center;gap:12px;padding:11px 4px;border-bottom:1px solid var(--line);}
+.chk input{width:20px;height:20px;accent-color:var(--sage-d);}
+.chk span{font-size:14.5px;flex:1;}
+.progressbar{height:10px;background:var(--sage-l);border-radius:6px;overflow:hidden;margin:8px 0 4px;}
+.progressbar>div{height:100%;background:var(--sage-d);transition:width .3s;}
+
+/* list item */
+.item{display:flex;align-items:center;gap:12px;padding:12px;border:1.5px solid var(--line);border-radius:12px;margin-bottom:10px;}
+.item .av{width:42px;height:42px;border-radius:50%;background:var(--sage-l);display:flex;align-items:center;justify-content:center;font-size:19px;flex:none;}
+.item .info{flex:1;min-width:0;}
+.item .info b{font-size:14px;display:block;}
+.item .info small{color:var(--grey);font-size:12px;}
+.del{background:none;border:none;color:var(--danger);cursor:pointer;font-size:16px;}
+
+/* map */
+#map{height:380px;border-radius:14px;border:1.5px solid var(--line);}
+.map-tools{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;}
+
+/* help tickets */
+.help-opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--sage-xl);border:1.5px solid var(--line);border-radius:12px;padding:14px;font-size:14.5px;font-weight:600;cursor:pointer;margin-bottom:10px;}
+.help-opt:hover{background:var(--sage-l);}
+.help-opt .em{font-size:22px;}
+.ticket{border-left:4px solid var(--sage-d);background:var(--sage-xl);border-radius:8px;padding:10px 12px;font-size:13px;margin-bottom:8px;}
+
+/* toggle safety */
+.tog{display:flex;align-items:center;justify-content:space-between;padding:12px 4px;border-bottom:1px solid var(--line);font-size:14.5px;}
+.tog input{width:20px;height:20px;accent-color:var(--sage-d);}
+
+/* AI */
+#aiToggle{position:fixed;left:16px;bottom:18px;width:58px;height:58px;border-radius:50%;background:var(--sage-d);border:3px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.2);cursor:pointer;font-size:26px;z-index:60;display:flex;align-items:center;justify-content:center;}
+#aiPanel{position:fixed;left:14px;bottom:84px;width:min(340px,calc(100vw - 28px));height:420px;background:#fff;border:1.5px solid var(--line);border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.25);display:flex;flex-direction:column;z-index:60;overflow:hidden;}
+#aiPanel .hd{background:var(--sage-d);color:#fff;padding:11px 14px;font-weight:600;font-size:14px;display:flex;justify-content:space-between;}
+#aiChat{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--sage-xl);}
+.msg{max-width:85%;padding:9px 12px;border-radius:12px;font-size:13.5px;line-height:1.45;white-space:pre-wrap;}
+.msg.bot{background:#fff;border:1px solid var(--line);align-self:flex-start;}
+.msg.me{background:var(--sage-d);color:#fff;align-self:flex-end;}
+#aiForm{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line);background:#fff;}
+#aiForm input{flex:1;border:1.5px solid var(--line);border-radius:9px;padding:9px 12px;font-size:13.5px;}
+#aiForm button{background:var(--sage-d);border:none;color:#fff;border-radius:9px;padding:0 16px;font-size:15px;cursor:pointer;}
+
+/* modal */
+.modal-bg{position:fixed;inset:0;background:rgba(30,36,28,.45);z-index:70;display:flex;align-items:center;justify-content:center;padding:20px;}
+.modal{background:#fff;border-radius:16px;max-width:420px;width:100%;padding:22px;max-height:85vh;overflow-y:auto;}
+.modal h3{color:var(--sage-d);margin-bottom:10px;}
+.modal .tnc{font-size:12.5px;color:var(--grey);max-height:170px;overflow-y:auto;border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:14px;line-height:1.5;}
+.agree{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin-bottom:14px;}
+</style>
+</head>
+<body>
+
+<!-- ================= LOGIN ================= -->
+<div id="loginPage">
+  <div class="logo-leaf">🌿</div>
+  <h1>Re<span>Start</span></h1>
+  <p class="tagline"><b>ReStart, together.</b><br>A relief and recovery app designed to prepare, guide, care, and connect communities struck with natural disasters.</p>
+  <div class="login-card">
+    <label for="icInput">Enter your NRIC / Masukkan No. Kad Pengenalan anda:</label>
+    <input id="icInput" placeholder="e.g. 001234-01-5678" maxlength="14" autocomplete="off">
+    <div class="err hidden" id="icErr">Please enter a valid NRIC (e.g. 001234-01-5678).</div>
+    <button class="btn" onclick="doLogin()">Log In ▸</button>
+    <p class="login-note">🔒 Your data is kept securely based on your IC number and stays on this device.</p>
+  </div>
+  <p class="login-footer">ReStart, together. © 2026</p>
+</div>
+
+<!-- ================= APP ================= -->
+<div id="app" class="hidden">
+  <div class="banner">
+    <div>
+      <div class="who" id="whoRow">Hello 👋</div>
+      <h2>helping you through tough times</h2>
+    </div>
+    <button onclick="logout()">Log out</button>
+  </div>
+  <div class="gps-row"><div class="gps-dot" id="gpsDot"></div><span id="gpsText">Locating via GPS…</span></div>
+
+  <!-- HOME -->
+  <div id="homePage" class="page">
+    <div class="features" id="featureGrid"></div>
+    <div class="news-wrap">
+      <h3>🌊 Current natural disasters around you</h3>
+      <div class="news-scroll" id="newsScroll"></div>
+    </div>
+  </div>
+
+  <!-- 1 PROFILE -->
+  <div id="profilePage" class="page hidden">
+    <div class="page-head"><button class="back" onclick="goHome()">←</button><h2>👤 Profile</h2></div>
+    <div class="body">
+      <div class="card" id="profileSummary"></div>
+      <div class="card">
+        <h3>Your information</h3>
+        <div class="field"><label>Name</label><input id="f_name"></div>
+        <div class="field"><label>IC Number</label><input id="f_ic" disabled></div>
+        <div class="field"><label>Address</label><input id="f_address"></div>
+        <div class="field"><label>Emergency Contact</label><input id="f_emcontact" placeholder="Name & phone"></div>
+        <div class="field"><label>Number of Family Members</label><input id="f_famcount" type="number" min="0" oninput="renderFamInputs()"></div>
+        <div id="famInputs"></div>
+        <div class="field"><label>Blood Type</label>
+          <select id="f_blood"><option value="">—</option><option>A</option><option>B</option><option>AB</option><option>O</option></select></div>
+        <div class="field"><label>Allergies</label><input id="f_allergies" placeholder="e.g. Penicillin, seafood"></div>
+        <div class="field"><label>OKU Status</label>
+          <select id="f_oku"><option value="No">No</option><option value="Yes">Yes</option></select></div>
+        <div class="field"><label>OKU Registration (if any)</label><input id="f_okureg" placeholder="Registration number / card no."></div>
+        <div class="field"><label>Medication Intake</label><input id="f_med" placeholder="e.g. Metformin 500mg"></div>
+        <div class="field"><label>Medication Intake Schedule (if any)</label><input id="f_medsched" placeholder="e.g. 8am & 8pm after meals"></div>
+        <button class="btn2" onclick="askSaveProfile()">💾 Save Information</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2 PREPARATION CHECKLIST -->
+  <div id="prepPage" class="page hidden">
+    <div class="page-head"><button class="back" onclick="goHome()">←</button><h2>✅ Preparation Checklist</h2></div>
+    <div class="body">
+      <div class="card">
+        <h3>Disaster preparedness progress</h3>
+        <div class="big" id="prepPct">0%</div>
+        <div class="progressbar"><div id="prepBar" style="width:0%"></div></div>
+        <p class="muted">Tick items as you pack them. Stay ready, stay safe.</p>
+      </div>
+      <div class="card" id="prepList"></div>
+    </div>
+  </div>
+
+  <!-- 3 EMERGENCY CONTACTS -->
+  <div id="contactsPage" class="page hidden">
+    <div class="page-head"><button class="back" onclick="goHome()">←</button><h2>📞 Emergency Contact</h2></div>
+    <div class="body">
+      <div id="contactList"></div>
+      <div class="card">
+        <h3>➕ Add contact</h3>
+        <div class="field"><label>Name</label><input id="c_name"></div>
+        <div class="row">
+          <div class="field"><label>Age</label><input id="c_age" type="number"></div>
+          <div class="field"><label>Relation</label><input id="c_rel" placeholder="e.g. Sister"></div>
+        </div>
+        <div class="field"><label>Phone Number</label><input id="c_phone" placeholder="e.g. 012-3456789"></div>
+        <button class="btn2" onclick="addContact()">Add Contact</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4 ROUTES -->
+  <div id="routesPage" class="page hidden">
+    <div class="page-head"><button class="back" onclick="goHome()">←</button><h2>🛣️ Routes</h2></div>
+    <div class="body">
+      <div class="map-tools">
+        <button class="btn2" onclick="routeTo('safe')">🗺️ Safe route</button>
+        <button class="btn2 light" onclick="routeTo('pps')">🏠 Route to nearest PPS</button>
+        <button class="btn2 light" onclick="initRoutesMap()">🔄 Recenter GPS</button>
+      </div>
+      <div id="map"></div>
+      <p class="muted" style="margin-top:10px" id="routeNote">Red ⛔ markers are roads obstructed by natural disasters (flood, landslide). Tap a marker for details. GPS is used to detect your current location.</p>
+    </div>
+  </div>
+
+  <!-- 5 PPS NEAR ME -->
+  <div id="ppsPage" class="page hidden">
+    <div class="page-head"><button class="back" onclick="goHome()">←</button><h2>🏠 PPS Near Me</h2></div>
+    <div class="body">
+      <div class="card"><h3>Shelters within 20 km</h3><div id="ppsList"></div></div>
+      <div id="ppsMapHolder"><div id="ppsmap" style="height:380px;border-radius:14px;border:1.5px solid var(--line);"></div></div>
+      <div class="card" id="ppsDetail" style="margin-top:14px"><p class="muted">Tap a 🏠 marker on the map (or a card above) to see capacity, real-time occupancy, and the person-in-charge contact number.</p></div>
+    </div>
+  </div>
+
+  <!-- 6 HELPNOW -->
+  <div id="helpPage" class="page hidden">
+    <div class="page-head"><button class="back" onclick="goHome()">←</button><h2>🤝 HelpNow</h2></div>
+    <div class="body">
+      <div class="card"><h3>What help do you need?</h3><p class="muted">Choose an option and our response team will be dispatched to you.</p></div>
+      <div class="card" id="ticketFormCard">
+        <h3>📨 Submit a help ticket</h3>
+        <div class="field"><label>Help type (choose one)</label>
+          <select id="tf_type">
+            <option value="💧|Send water and food to my residence">💧 Send water and food to my residence</option>
+            <option value="💊|Send medication to my residence">💊 Send medication to my residence</option>
+            <option value="👴|Urgent evacuation involving elderly and children">👴 Urgent evacuation involving elderly and children</option>
+            <option value="🚙|4WD vehicle needed">🚙 4WD vehicle needed</option>
+            <option value="🔌|Power outage at my residence">🔌 Power outage at my residence</option>
+          </select></div>
+        <div class="field"><label>1. Name (auto-filled from your profile)</label><input id="tf_name"></div>
+        <div class="field"><label>2. Location (auto from GPS)</label><input id="tf_loc" placeholder="Detecting GPS…">
+          <small class="muted" id="tf_gps"></small></div>
+        <div class="field"><label>3. Number of volunteers needed</label><input id="tf_vol" type="number" min="1" value="1"></div>
+        <div class="field"><label>Urgency level</label>
+          <select id="tf_urgency"><option>CRITICAL</option><option selected>HIGH</option><option>MEDIUM</option></select></div>
+        <button class="btn2" onclick="submitTicket()">📨 Send Ticket</button>
+      </div>
+      <div class="card"><h3>My help tickets</h3><div id="ticketList"><p class="muted">No tickets yet.</p></div></div>
+      <div class="card" style="background:var(--sage-xl)">
+        <h3>🫱 Volunteer Now</h3>
+        <p class="muted">Help requests from people near you. Accept one to become their responder — you'll see their area and contact.</p>
+        <div class="map-tools" style="margin-top:10px">
+          <button class="btn2" onclick="renderVolunteer()">🔄 Refresh nearby requests</button>
+          <button class="btn2 light" onclick="acceptAllDemo()">✨ Load community demo requests</button>
+        </div>
+      </div>
+      <div id="volunteerList"></div>
+    </div>
+  </div>
+
+  <!-- 7 SAFETY CHECKLIST -->
+  <div id="safetyPage" class="page hidden">
+    <div class="page-head"><button class="back" onclick="goHome()">←</button><h2>🏡 Safety Checklist</h2></div>
+    <div class="body">
+      <div class="card">
+        <h3>Post-disaster home safety check</h3>
+        <p class="muted" style="margin-bottom:8px">Inspect each item. Tick only when it is confirmed safe.</p>
+        <div id="safetyList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8 LOST AND FOUND -->
+  <div id="lostPage" class="page hidden">
+    <div class="page-head"><button class="back" onclick="goHome()">←</button><h2>🤔 Lost and Found</h2></div>
+    <div class="body">
+      <div class="card">
+        <h3>Report a lost item</h3>
+        <div class="field"><label>Item</label><input id="l_item" placeholder="e.g. Blue backpack"></div>
+        <div class="field"><label>Region / Location</label><input id="l_region" placeholder="e.g. Kuala Lumpur, Taman Melati"></div>
+        <button class="btn2" onclick="reportLost()">Report Lost Item</button>
+      </div>
+      <div class="card"><h3>My reports</h3><div id="lostList"><p class="muted">No reports yet.</p></div></div>
+    </div>
+  </div>
+
+  <!-- 9 HEALTH -->
+  <div id="healthPage" class="page hidden">
+    <div class="page-head"><button class="back" onclick="goHome()">←</button><h2>⛑️ Health</h2></div>
+    <div class="body" id="healthBody"></div>
+  </div>
+</div>
+
+<!-- AI -->
+<button id="aiToggle" onclick="toggleAI()" title="StartAI">🌍🎧</button>
+<div id="aiPanel" class="hidden">
+  <div class="hd"><span>🌍 StartAI — your disaster assistant</span><span style="cursor:pointer" onclick="toggleAI()">✕</span></div>
+  <div id="aiChat"></div>
+  <form id="aiForm" onsubmit="sendAI(event)"><input id="aiInput" placeholder="Ask StartAI anything…" autocomplete="off"><button>➤</button></form>
+</div>
+
+<!-- T&C MODAL -->
+<div class="modal-bg hidden" id="tncModal">
+  <div class="modal">
+    <h3>Terms & Conditions</h3>
+    <div class="tnc">
+      1. Your personal information (name, IC, address, medical details, family members) is stored
+      locally on your device, keyed to your IC number, and used solely for disaster relief,
+      evacuation, and recovery coordination by authorized ReStart responders.<br><br>
+      2. Location data (GPS) is used only while you use Routes, PPS Near Me, and HelpNow features
+      to guide you and dispatch assistance.<br><br>
+      3. Your information may be shared with relief agencies (APM, PPS coordinators, civil
+      defense) during an activated disaster event in your area.<br><br>
+      4. You may edit or delete your information at any time from the Profile page.<br><br>
+      5. ReStart is a support tool and does not replace emergency services. In a life-threatening
+      emergency, call 999 immediately.<br><br>
+      6. By saving your information you confirm the details are accurate and you consent to the
+      above processing of your data.
+    </div>
+    <label class="agree"><input type="checkbox" id="agreeChk"> I have read and agree to the Terms & Conditions. / Saya bersetuju dengan Terma & Syarat.</label>
+    <div class="row">
+      <button class="btn2 light" onclick="closeTnc()">Cancel</button>
+      <button class="btn2" onclick="confirmSaveProfile()">Agree & Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================= STORAGE ================= */
+const LS='restart_data_v1';
+let DB = JSON.parse(localStorage.getItem(LS)||'{}');
+let CURRENT_IC=null;
+function saveDB(){localStorage.setItem(LS,JSON.stringify(DB));}
+function normIC(v){return (v||'').trim();}
+function validIC(v){return /^\d{6}-\d{2}-\d{4}$/.test(v)||/^\d{12}$/.test(v);}
+function me(){return DB[CURRENT_IC]||(DB[CURRENT_IC]={profile:null,prep:{},contacts:[],tickets:[],lost:[],safety:{}});}
+
+/* ================= LOGIN ================= */
+function doLogin(){
+  const v=normIC(document.getElementById('icInput').value);
+  if(!validIC(v)){document.getElementById('icErr').classList.remove('hidden');return;}
+  document.getElementById('icErr').classList.add('hidden');
+  CURRENT_IC=v;
+  me(); saveDB();
+  document.getElementById('loginPage').classList.add('hidden');
+  document.getElementById('app').classList.remove('hidden');
+  bootApp();
+}
+document.getElementById('icInput').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
+function logout(){location.reload();}
+
+/* ================= GPS ================= */
+let GPS=null;
+function getGPS(cb){
+  if(!navigator.geolocation){setGPS('GPS not supported on this device.');return;}
+  setGPS('📡 Locating via GPS…');
+  navigator.geolocation.getCurrentPosition(p=>{
+    GPS={lat:p.coords.latitude,lng:p.coords.longitude,acc:Math.round(p.coords.accuracy)};
+    setGPS(`📍 GPS locked — ${GPS.lat.toFixed(4)}, ${GPS.lng.toFixed(4)} (±${GPS.acc} m)`);
+    document.getElementById('gpsDot').style.background='#3E8E41';
+    if(cb)cb();
+  },err=>{
+    setGPS('⚠️ GPS unavailable — '+err.message+' Enable location & retry. Using Kuala Lumpur as fallback.');
+    GPS={lat:3.1390,lng:101.6869,acc:null};
+    if(cb)cb();
+  },{enableHighAccuracy:true,timeout:10000,maximumAge:30000});
+}
+function setGPS(t){document.getElementById('gpsText').textContent=t;}
+function distKm(a,b){const R=6371,d=Math.PI/180;const dl=(b.lat-a.lat)*d,dn=(b.lng-a.lng)*d;
+  const x=Math.sin(dl/2)**2+Math.cos(a.lat*d)*Math.cos(b.lat*d)*Math.sin(dn/2)**2;
+  return R*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));}
+
+/* ================= BOOT ================= */
+const FEATURES=[
+  {k:'profile',ic:'👤',nm:'Profile'},
+  {k:'prep',ic:'✅',nm:'Preparation Checklist'},
+  {k:'contacts',ic:'📞',nm:'Emergency Contact'},
+  {k:'routes',ic:'🛣️',nm:'Routes'},
+  {k:'pps',ic:'🏠',nm:'PPS Near Me'},
+  {k:'help',ic:'🤝',nm:'HelpNow'},
+  {k:'safety',ic:'🏡',nm:'Safety Checklist'},
+  {k:'lost',ic:'🤔',nm:'Lost & Found'},
+  {k:'health',ic:'⛑️',nm:'Health'},
+];
+const PAGES={profile:'profilePage',prep:'prepPage',contacts:'contactsPage',routes:'routesPage',pps:'ppsPage',help:'helpPage',safety:'safetyPage',lost:'lostPage',health:'healthPage'};
+function bootApp(){
+  const m=me();
+  document.getElementById('whoRow').textContent = m.profile? `Hello, ${m.profile.name} 👋 (IC: ${CURRENT_IC})` : `Logged in as IC: ${CURRENT_IC}`;
+  document.getElementById('featureGrid').innerHTML=FEATURES.map(f=>
+    `<div class="feature" onclick="openPage('${f.k}')"><div class="ic">${f.ic}</div><div class="nm">${f.nm}</div></div>`).join('');
+  renderNews(); getGPS(()=>{renderPPSList();renderVolunteer();checkNearbyNotifications();});
+  renderPrep(); renderContacts(); renderHelp(); renderSafety(); renderLost(); renderHealth(); renderProfile(); renderVolunteer();
+}
+function openPage(k){
+  document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));
+  document.getElementById(PAGES[k]).classList.remove('hidden');
+  if(k==='routes')setTimeout(initRoutesMap,80);
+  if(k==='pps')setTimeout(initPPSMap,80);
+}
+function goHome(){
+  document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));
+  document.getElementById('homePage').classList.remove('hidden');
+}
+
+/* ================= NEWS ================= */
+const NEWS=[
+  {t:'Flood warning — Pahang (Kuantan river rising)',lv:' WARNING',src:'METS Malaysia • just now'},
+  {t:'Landslide risk — Cameron Highlands after heavy rain',lv:' ADVICE',src:'JMG • 12 min ago'},
+  {t:'Monsoon surge: heavy thunderstorms Klang Valley tonight',lv:' WATCH',src:'METS • 40 min ago'},
+  {t:'PPS capacity update: SMK Temerloh at 78% occupancy',lv:' INFO',src:'APM • 1 hr ago'},
+  {t:'Road closed: Jalan Kuala Lipis–Raub (flash flood)',lv:' CRITICAL',src:'JKR • 1 hr ago'},
+];
+function renderNews(){
+  document.getElementById('newsScroll').innerHTML=NEWS.map(n=>
+   `<div class="news-card"><span class="lv">${n.lv}</span><b>${n.t}</b><span class="muted">${n.src}</span></div>`).join('');
+}
+
+/* ================= 1 PROFILE ================= */
+function renderProfile(){
+  const p=me().profile||{};
+  const set=(id,v)=>document.getElementById(id).value=v||'';
+  set('f_name',p.name); set('f_ic',CURRENT_IC); set('f_address',p.address);
+  set('f_emcontact',p.emcontact); set('f_famcount',p.famcount);
+  set('f_blood',p.blood); set('f_allergies',p.allergies); set('f_oku',p.oku||'No');
+  set('f_okureg',p.okureg); set('f_med',p.med); set('f_medsched',p.medsched);
+  renderFamInputs(p.family||[]);
+  renderSummary();
+}
+function renderFamInputs(existing){
+  const n=parseInt(document.getElementById('f_famcount').value||0);
+  const box=document.getElementById('famInputs');
+  if(!n){box.innerHTML='';return;}
+  let h=`<p class="muted" style="margin:6px 0">Family member details:</p>`;
+  for(let i=0;i<n;i++){
+    const e=(existing&&existing[i])||{};
+    h+=`<div class="card" style="background:var(--sage-xl)">
+      <b style="font-size:13px">Member ${i+1}</b>
+      <div class="field"><label>Name</label><input data-fam="name" data-i="${i}" value="${e.name||''}"></div>
+      <div class="row">
+        <div class="field"><label>Age</label><input data-fam="age" data-i="${i}" type="number" value="${e.age||''}"></div>
+        <div class="field"><label>Contact (optional)</label><input data-fam="contact" data-i="${i}" value="${e.contact||''}"></div>
+      </div></div>`;
+  }
+  box.innerHTML=h;
+}
+function collectProfile(){
+  const fam=[];
+  document.querySelectorAll('[data-fam]').forEach(el=>{
+    const i=+el.dataset.i; fam[i]=fam[i]||{};
+    fam[i][el.dataset.fam]=el.value;
+  });
+  const g=id=>document.getElementById(id).value.trim();
+  return {name:g('f_name'),ic:CURRENT_IC,address:g('f_address'),emcontact:g('f_emcontact'),
+    famcount:g('f_famcount'),family:fam.filter(Boolean),blood:g('f_blood'),allergies:g('f_allergies'),
+    oku:g('f_oku'),okureg:g('f_okureg'),med:g('f_med'),medsched:g('f_medsched')};
+}
+function renderSummary(){
+  const p=me().profile;
+  const s=document.getElementById('profileSummary');
+  if(!p||!p.name){s.innerHTML=`<h3>Saved profile</h3><p class="muted">No information saved yet. Fill in the form below and save.</p>`;return;}
+  const fam=(p.family||[]).map(f=>`• ${f.name||'—'} (${f.age||'?'} yrs) ${f.contact?'— '+f.contact:''}`).join('<br>')||'—';
+  s.innerHTML=`<h3>Saved profile ✔</h3>
+   <p style="font-size:13.5px;line-height:1.7">
+   <b>${p.name}</b> · ${p.ic}<br>📍 ${p.address||'—'}<br>🩸 Blood: ${p.blood||'—'} · Allergies: ${p.allergies||'None'}<br>
+   ♿ OKU: ${p.oku||'No'} ${p.okureg?'('+p.okureg+')':''}<br>💊 ${p.med||'—'} ${p.medsched?'('+p.medsched+')':''}<br>
+   ☎️ Emergency: ${p.emcontact||'—'}<br><b>Family (${(p.family||[]).length}):</b><br>${fam}</p>`;
+}
+function askSaveProfile(){
+  if(!document.getElementById('f_name').value.trim()){alert('Please enter your name first.');return;}
+  document.getElementById('tncModal').classList.remove('hidden');
+  document.getElementById('agreeChk').checked=false;
+}
+function closeTnc(){document.getElementById('tncModal').classList.add('hidden');}
+function confirmSaveProfile(){
+  if(!document.getElementById('agreeChk').checked){alert('Please tick the agreement box to continue.');return;}
+  me().profile=collectProfile(); saveDB();
+  if(GPS){me().profile.lat=GPS.lat;me().profile.lng=GPS.lng;saveDB();}
+  closeTnc(); renderSummary(); renderBoot();
+  alert('✅ Information saved successfully!');
+}
+function renderBoot(){document.getElementById('whoRow').textContent=`Hello, ${me().profile.name} 👋 (IC: ${CURRENT_IC})`;}
+
+/* ================= 2 PREP ================= */
+const PREP_ITEMS=[
+ 'Personal documents','Natural disasters insurance','First aid kit','Medications (over-the-counter)',
+ 'Flashlights','Bottled water (minimum 3-day supply)','Ready-to-eat food','Walkie talkies','Radios',
+ 'Powerbanks and batteries','Whistle','Clothes'];
+function renderPrep(){
+  const p=me().prep;
+  document.getElementById('prepList').innerHTML=PREP_ITEMS.map((it,i)=>
+   `<label class="chk"><input type="checkbox" ${p[i]?'checked':''} onchange="tickPrep(${i},this.checked)"><span>${it}</span></label>`).join('');
+  updatePrep();
+}
+function tickPrep(i,v){me().prep[i]=v;saveDB();updatePrep();}
+function updatePrep(){
+  const done=Object.values(me().prep).filter(Boolean).length;
+  const pct=Math.round(done/PREP_ITEMS.length*100);
+  document.getElementById('prepPct').textContent=pct+'%';
+  document.getElementById('prepBar').style.width=pct+'%';
+}
+
+/* ================= 3 CONTACTS ================= */
+function renderContacts(){
+  const list=me().contacts;
+  const box=document.getElementById('contactList');
+  if(!list.length){box.innerHTML=`<div class="card"><p class="muted">No contacts yet. Add one below ⬇️</p></div>`;}
+  else box.innerHTML=list.map((c,i)=>
+   `<div class="item"><div class="av">👤</div><div class="info"><b>${c.name}</b>
+    <small>${c.age||'—'} yrs · ${c.rel||'—'} · 📱 ${c.phone}</small></div>
+    <a href="tel:${c.phone}" style="text-decoration:none;font-size:18px">📞</a>
+    <button class="del" onclick="delContact(${i})">🗑</button></div>`).join('');
+}
+function addContact(){
+  const g=id=>document.getElementById(id).value.trim();
+  if(!g('c_name')||!g('c_phone')){alert('Name and phone number are required.');return;}
+  me().contacts.push({name:g('c_name'),age:g('c_age'),rel:g('c_rel'),phone:g('c_phone')});saveDB();
+  ['c_name','c_age','c_rel','c_phone'].forEach(id=>document.getElementById(id).value='');
+  renderContacts();
+}
+function delContact(i){me().contacts.splice(i,1);saveDB();renderContacts();}
+
+/* ================= MAPS (Leaflet) ================= */
+let routesMap,ppsMap,myMarker,routingLine;
+const OBSTRUCTIONS=[
+  {lat:3.1450,lng:101.7000,type:'Flood',road:'Jalan Ampang (near KLCC)',note:'Flash flood — road closed'},
+  {lat:3.1300,lng:101.6650,type:'Landslide',road:'Jalan Istana slope section',note:'Landslide — expect long detour'},
+  {lat:3.1550,lng:101.7100,type:'Flood',road:'Jalan Pahang underpass',note:'Underpass flooded, 0.6 m water'},
+];
+const PPS=[
+  {name:'PPS Dewan Komuniti Titiwangsa',lat:3.1560,lng:101.7050,min:200,max:600,occ:412,pic:'Encik Rahim',phone:'019-3300 112'},
+  {name:'PPS Sekolah Kebangsaan Wangsa Maju',lat:3.1680,lng:101.7280,min:150,max:450,occ:203,pic:'Puan Aminah',phone:'012-8814 903'},
+  {name:'PPS Dewan Serbaguna Cheras',lat:3.1180,lng:101.7300,min:100,max:400,occ:155,pic:'Encik Farid',phone:'013-7720 445'},
+  {name:'PPS Masjid Jamek Kg. Baru',lat:3.1560,lng:101.6880,min:80,max:250,occ:96,pic:'Puan Salmah',phone:'017-5568 231'},
+];
+function baseMap(div){
+  const m=L.map(div).setView([GPS.lat,GPS.lng],13);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(m);
+  return m;
+}
+function initRoutesMap(){
+  if(!routesMap){routesMap=baseMap('map');}
+  setTimeout(()=>routesMap.invalidateSize(),100);
+  if(myMarker)routesMap.removeLayer(myMarker);
+  myMarker=L.marker([GPS.lat,GPS.lng],{title:'You'}).addTo(routesMap).bindPopup('📍 You are here (GPS)');
+  OBSTRUCTIONS.forEach(o=>{
+    L.circleMarker([o.lat,o.lng],{radius:11,color:'#C0563F',fillColor:'#C0563F',fillOpacity:.9})
+     .addTo(routesMap).bindPopup(`⛔ <b>${o.type}</b><br>${o.road}<br>${o.note}`);
+  });
+  if(routingLine)routesMap.removeLayer(routingLine);
+  routesMap.setView([GPS.lat,GPS.lng],13);
+  document.getElementById('routeNote').textContent=`GPS locked: ${GPS.lat.toFixed(4)}, ${GPS.lng.toFixed(4)}. Red circles = disaster-obstructed roads. Use the buttons above to plan a route.`;
+}
+function drawRoute(dest,label){
+  if(!routesMap)initRoutesMap();
+  if(routingLine)routesMap.removeLayer(routingLine);
+  // simple 2-point route (straight line via OSRM if reachable, else straight)
+  const url=`https://router.project-osrm.org/route/v1/driving/${GPS.lng},${GPS.lat};${dest.lng},${dest.lat}?overview=full&geometries=geojson`;
+  if(routingLine)routesMap.removeLayer(routingLine);
+  routingLine=L.polyline([[GPS.lat,GPS.lng],[dest.lat,dest.lng]],{color:'#6E8F6D',weight:5,dashArray:'1'}).addTo(routesMap);
+  routesMap.fitBounds([[GPS.lat,GPS.lng],[dest.lat,dest.lng]],{padding:[40,40]});
+  L.marker([dest.lat,dest.lng]).addTo(routesMap).bindPopup('🎯 '+label).openPopup();
+  fetch(url).then(r=>r.json()).then(j=>{
+    if(j.code==='Ok'&&j.routes&&j.routes[0]){
+      routesMap.removeLayer(routingLine);
+      routingLine=L.geoJSON({type:'Feature',geometry:j.routes[0].geometry},{style:{color:'#6E8F6D',weight:6}}).addTo(routesMap);
+      const km=(j.routes[0].distance/1000).toFixed(1), min=Math.round(j.routes[0].duration/60);
+      document.getElementById('routeNote').innerHTML=`🧭 Route to <b>${label}</b>: <b>${km} km</b>, about <b>${min} min</b> drive. Avoid ⛔ markers where possible.`;
+    }
+  }).catch(()=>{});
+}
+function nearestPPS(){
+  return PPS.map(p=>({...p,d:distKm(GPS,p)})).sort((a,b)=>a.d-b.d)[0];
+}
+function routeTo(kind){
+  if(kind==='pps'){const n=nearestPPS();drawRoute(n,'🏠 '+n.name);}
+  else{const safe={lat:GPS.lat+0.012,lng:GPS.lng+0.015};drawRoute(safe,'🗺️ Safe assembly point (demo)');}
+}
+/* ---- PPS page ---- */
+function initPPSMap(){
+  if(!ppsMap){ppsMap=baseMap('ppsmap');}
+  setTimeout(()=>ppsMap.invalidateSize(),100);
+  PPS.forEach(p=>{
+    L.marker([p.lat,p.lng],{icon:L.divIcon({className:'',html:'<div style="font-size:30px">🏠</div>'})})
+     .addTo(ppsMap).on('click',()=>showPPS(p));
+  });
+  L.marker([GPS.lat,GPS.lng]).addTo(ppsMap).bindPopup('📍 You (GPS)');
+  ppsMap.setView([GPS.lat,GPS.lng],12);
+}
+function renderPPSList(){
+  const box=document.getElementById('ppsList'); if(!box)return;
+  box.innerHTML=PPS.map(p=>({...p,d:distKm(GPS||{lat:3.139,lng:101.6869},p)}))
+   .filter(p=>p.d<=20)
+   .sort((a,b)=>a.d-b.d)
+   .map((p,i)=>`<div class="item" onclick="showPPS(PPS[${PPS.indexOf(p)}])"><div class="av">🏠</div>
+     <div class="info"><b>${p.name}</b><small>${p.d.toFixed(1)} km away · capacity ${p.min}–${p.max}</small></div>
+     <span style="font-size:16px">›</span></div>`).join('') || '<p class="muted">No PPS within 20 km of your GPS location.</p>';
+}
+function showPPS(p){
+  const d=distKm(GPS,p);
+  const pct=Math.round(p.occ/p.max*100);
+  document.getElementById('ppsDetail').innerHTML=
+   `<h3>🏠 ${p.name}</h3>
+    <p style="font-size:13.5px;line-height:1.8">
+    📍 Distance from you: <b>${d.toFixed(1)} km</b><br>
+    📏 Capacity: min <b>${p.min}</b> – max <b>${p.max}</b> persons<br>
+    🔴 Real-time occupancy: <b>${p.occ}</b> civilians currently sheltering (${pct}% full)<br>
+    <div class="progressbar"><div style="width:${pct}%"></div></div>
+    👤 Person-in-charge: <b>${p.pic}</b> · 📞 <a href="tel:${p.phone}">${p.phone}</a></p>`;
+  document.getElementById('ppsDetail').scrollIntoView({behavior:'smooth'});
+}
+
+/* ================= 6 HELPNOW ================= */
+const HELP_OPTS=[
+  {e:'💧',t:'Send water and food to my residence'},
+  {e:'💊',t:'Send medication to my residence'},
+  {e:'👴',t:'Urgent evacuation involving elderly and children'},
+  {e:'🚙',t:'4WD vehicle needed'},
+  {e:'🔌',t:'Power outage at my residence'},
+];
+function renderHelp(){
+  const t=me().tickets;
+  document.getElementById('ticketList').innerHTML=t.length?t.map(x=>
+   `<div class="ticket"><b>${x.icon} ${x.text}</b><br><small class="muted">Ticket #${x.id} · ${x.time} · Status: ${x.status} · Delivering to your GPS location 📍</small></div>`).join('')
+   :'<p class="muted">No tickets yet.</p>';
+  renderVolunteer();
+  initTicketForm();
+}
+let TICKET_SEQ=1001;
+function initTicketForm(){
+  const p=me().profile;
+  if(document.getElementById('tf_name').value==='')document.getElementById('tf_name').value=p.name?p.name:'';
+  const gpsNote=document.getElementById('tf_gps');
+  if(GPS){
+    if(document.getElementById('tf_loc').value==='')
+      document.getElementById('tf_loc').value=`${GPS.lat.toFixed(5)}, ${GPS.lng.toFixed(5)} (±${GPS.acc??'?'} m)`;
+    gpsNote.textContent='📍 GPS coordinates captured — you can edit the address text if needed.';
+  }else{
+    gpsNote.textContent='📡 Waiting for GPS… location will fill in automatically.';
+    getGPS(()=>{
+      if(document.getElementById('tf_loc').value==='')
+        document.getElementById('tf_loc').value=`${GPS.lat.toFixed(5)}, ${GPS.lng.toFixed(5)} (±${GPS.acc??'?'} m)`;
+      gpsNote.textContent='📍 GPS coordinates captured — you can edit the address text if needed.';
+    });
+  }
+}
+function submitTicket(){
+  const typeVal=document.getElementById('tf_type').value.split('|');
+  const icon=typeVal[0], text=typeVal[1];
+  const name=document.getElementById('tf_name').value.trim();
+  const loc=document.getElementById('tf_loc').value.trim();
+  const vol=parseInt(document.getElementById('tf_vol').value)||1;
+  const urg=document.getElementById('tf_urgency').value;
+  if(!name){alert('Please enter your name (or save it in your Profile first).');return;}
+  if(!loc){alert('Location is required — allow GPS or type your address.');return;}
+  const t={id:TICKET_SEQ++,icon,text,time:new Date().toLocaleTimeString(),
+    status:'Dispatched 🚑',name,loc,lat:GPS?GPS.lat:null,lng:GPS?GPS.lng:null,
+    vol,urgency:urg,ts:Date.now()};
+  me().tickets.unshift(t);saveDB();renderHelp();
+  document.getElementById('tf_vol').value=1;
+  notifyOthers(t);
+  alert(`✅ Ticket sent!\n\n${text}\nRequester: ${name}\nLocation: ${loc}\nVolunteers needed: ${vol}\nUrgency: ${urg}\n\nOur response team has received your ticket.`);
+}
+function notifyOthers(t){
+  // notify other accounts whose saved location is within 15 km of this ticket
+  const KEY='restart_seen_tickets';
+  for(const ic in DB){
+    if(ic===CURRENT_IC)continue;
+    const p=DB[ic].profile; if(!p||!p.lat)continue;
+    if(distKm({lat:p.lat,lng:p.lng},{lat:t.lat??p.lat,lng:t.lng??p.lng})<=15){
+      const seen=JSON.parse(localStorage.getItem(KEY+'_'+ic)||'[]');
+      seen.unshift({text:t.text,name:t.name,time:t.time,d:distKm({lat:p.lat,lng:p.lng},{lat:t.lat,lng:t.lng}).toFixed(1)});
+      localStorage.setItem(KEY+'_'+ic,JSON.stringify(seen.slice(0,10)));
+    }
+  }
+}
+
+/* ================= 6b VOLUNTEER NOW ================= */
+const DEMO_REQUESTS=[
+  {ic:'021145-06-5231',name:'Nurul (Taman Melati)',icon:'💧',text:'Send water and food to my residence',
+   lat:3.1750,lng:101.7350,when:'8 min ago',status:'Waiting for volunteer',urgency:'HIGH',ts:Date.now()-8*60000},
+  {ic:'050302-09-6114',name:'Pak Dollah (Setapak)',icon:'👴',text:'Urgent evacuation involving elderly and children',
+   lat:3.1900,lng:101.7180,when:'15 min ago',status:'Waiting for volunteer',urgency:'CRITICAL',ts:Date.now()-15*60000},
+  {ic:'090778-01-4402',name:'Mei Ling (Ampang)',icon:'🔌',text:'Power outage at my residence',
+   lat:3.1520,lng:101.7560,when:'26 min ago',status:'Waiting for volunteer',urgency:'MEDIUM',ts:Date.now()-26*60000},
+  {ic:'120690-04-5877',name:'Ahmad (Pudu)',icon:'💊',text:'Send medication to my residence',
+   lat:3.1280,lng:101.7060,when:'41 min ago',status:'Waiting for volunteer',urgency:'HIGH',ts:Date.now()-41*60000},
+];
+const URGENCY_COLOR={CRITICAL:'var(--danger)',HIGH:'var(--amber)',MEDIUM:'var(--sage-d)'};
+const URGENCY_RANK={CRITICAL:0,HIGH:1,MEDIUM:2};
+const VOL_RADIUS_KM=15;
+function acceptedKey(){return 'restart_vol_accepted';}
+function getAccepted(){return JSON.parse(localStorage.getItem(acceptedKey())||'{}');}
+function setAccepted(o){localStorage.setItem(acceptedKey(),JSON.stringify(o));}
+function volunteerRequests(){
+  // tickets from other local accounts + demo community requests, with distance from GPS
+  const others=[];
+  const acc=getAccepted();
+  for(const ic in DB){
+    if(ic===CURRENT_IC)continue;
+    (DB[ic].tickets||[]).forEach(t=>{
+      if(t.status!=='Done by you ✅')others.push({...t,name:'User '+ic.slice(0,4)+'***',loc:'near you',
+        lat:GPS?GPS.lat+(Math.random()-.5)*0.05:3.139,lng:GPS?GPS.lng+(Math.random()-.5)*0.05:101.6869,
+        urgency:t.urgency||'HIGH',ts:t.ts||Date.now()});
+    });
+  }
+  DEMO_REQUESTS.forEach((d,i)=>{if(!acc['demo'+i])others.push(d);});
+  // sort: most urgent first, oldest-submitted first within the same urgency
+  return others.map(r=>({...r,d:GPS?distKm(GPS,r):null}))
+    .sort((a,b)=>{
+      const u=(URGENCY_RANK[a.urgency]??1)-(URGENCY_RANK[b.urgency]??1);
+      if(u!==0)return u;
+      return (a.ts||0)-(b.ts||0);
+    });
+}
+function renderVolunteer(){
+  const reqs=volunteerRequests();
+  const acc=getAccepted();
+  const box=document.getElementById('volunteerList'); if(!box)return;
+  if(!reqs.length){box.innerHTML=`<div class="card"><p class="muted">No open requests nearby right now. Check again soon — you could be someone's lifeline. 💚</p></div>`;return;}
+  box.innerHTML=reqs.map((r,i)=>{
+    const id=r.ic+'|'+r.text;
+    if(acc[id])return `<div class="item" style="border-color:var(--sage-d)">
+      <div class="av">✅</div><div class="info"><b>${r.icon} ${r.text}</b>
+      <small>You accepted this request — deliver to ${r.loc||`${r.d.toFixed(1)} km away`} · contact via PPS coordinator</small></div>
+      <button class="btn2 light" onclick="finishVolunteer('${id.replace(/'/g,'')}')">Mark done</button></div>`;
+    return `<div class="item" style="border-left:4px solid ${URGENCY_COLOR[r.urgency]||'var(--line)'}">
+      <div class="av">${r.icon||'🆘'}</div>
+      <div class="info"><b>${r.text}</b>
+      <small>${r.name||''} ${r.d!=null?`· 📍 ${r.d.toFixed(1)} km from you`:''} · ⏱️ submitted ${r.when||ageStr(r.ts)}<br>
+      👥 Volunteers needed: ${r.vol||1} · Urgency: <b style="color:${URGENCY_COLOR[r.urgency]||'var(--grey)'}">${r.urgency||'HIGH'}</b></small></div>
+      <button class="btn2" onclick="acceptVolunteer('${id.replace(/'/g,'')}')">Accept</button></div>`;
+  }).join('');
+}
+function ageStr(ts){
+  if(!ts)return 'just now';
+  const m=Math.max(0,Math.round((Date.now()-ts)/60000));
+  return m<1?'just now':m<60?m+' min ago':Math.floor(m/60)+' hr ago';
+}
+/* ---- proximity notifications ---- */
+const SEEN_KEY='restart_notif_seen';
+function checkNearbyNotifications(){
+  const seen=new Set(JSON.parse(localStorage.getItem(SEEN_KEY)||'[]'));
+  const notes=[];
+  for(const ic in DB){
+    if(ic===CURRENT_IC)continue;
+    (DB[ic].tickets||[]).forEach(t=>{
+      const key=String(t.id)+t.ts;
+      if(seen.has(key))return;
+      const req={lat:t.lat??GPS.lat,lng:t.lng??GPS.lng};
+      const d=GPS?distKm(GPS,req):null;
+      if(d!=null&&d<=VOL_RADIUS_KM){
+        notes.push(`🆘 New ${t.urgency||'HIGH'}-urgency request ${d.toFixed(1)} km from you: ${t.text} — ${t.vol||1} volunteer(s) needed. Open HelpNow ▸ Volunteer Now to accept.`);
+      }
+      seen.add(key);
+    });
+  }
+  DEMO_REQUESTS.forEach((r,i)=>{
+    const key='demo'+i+r.ts;
+    if(seen.has(key))return;
+    const d=GPS?distKm(GPS,r):null;
+    if(d!=null&&d<=VOL_RADIUS_KM)notes.push(`🆘 New ${r.urgency}-urgency request ${d.toFixed(1)} km from you: ${r.text} (near ${r.name}) — open HelpNow ▸ Volunteer Now to accept.`);
+    seen.add(key);
+  });
+  localStorage.setItem(SEEN_KEY,JSON.stringify([...seen].slice(-200)));
+  if(notes.length){
+    showNotificationBar(notes);
+    notifyUser(notes);
+  }
+}
+function showNotificationBar(notes){
+  let bar=document.getElementById('notifBar');
+  if(!bar){
+    bar=document.createElement('div');bar.id='notifBar';
+    bar.style.cssText='background:var(--sage-d);color:#fff;padding:10px 18px;font-size:12.5px;cursor:pointer;line-height:1.5';
+    bar.onclick=()=>{bar.remove();openPage('help');};
+    document.getElementById('banner').insertAdjacentElement('afterend',bar);
+  }
+  bar.textContent=`🔔 ${notes.length} new help request(s) near you — tap to view`;
+}
+function notifyUser(notes){
+  if('Notification' in window){
+    if(Notification.permission==='granted'){
+      notes.forEach(n=>new Notification('ReStart — Volunteer Now',{body:n}));
+    }else if(Notification.permission!=='denied'){
+      Notification.requestPermission().then(p=>{if(p==='granted')notes.forEach(n=>new Notification('ReStart — Volunteer Now',{body:n}));});
+    }
+  }
+}
+function acceptVolunteer(id){
+  const acc=getAccepted(); acc[id]=true; setAccepted(acc);
+  const req=volunteerRequests().find(r=>(r.ic+'|'+r.text).replace(/'/g,'')===id)||{};
+  alert(`🫱 You accepted this request!\n\n${req.text||''}\n\nHead to the requester's location (~${req.d?req.d.toFixed(1):'?'} km away). Confirm delivery through the PPS coordinator. Thank you for volunteering — ReStart, together. 💚`);
+  renderVolunteer();
+}
+function finishVolunteer(id){
+  const acc=getAccepted(); acc[id]='done'; setAccepted(acc);
+  renderVolunteer();
+  alert('✅ Marked as delivered. The requester has been notified. Thank you!');
+}
+function acceptAllDemo(){renderVolunteer();}
+
+/* ================= 7 SAFETY ================= */
+const SAFETY_ITEMS=['Cracks in walls','Harmful animals','Electricity','Gas smell','Molds'];
+function renderSafety(){
+  const s=me().safety;
+  document.getElementById('safetyList').innerHTML=SAFETY_ITEMS.map((it,i)=>
+   `<label class="tog"><span>${['🧱','🐍','⚡','💨','🦠'][i]} ${it} <small class="muted">— tick if inspected & SAFE</small></span>
+    <input type="checkbox" ${s[i]?'checked':''} onchange="me().safety[${i}]=this.checked;saveDB()"></label>`).join('');
+}
+
+/* ================= 8 LOST & FOUND ================= */
+function renderLost(){
+  const l=me().lost;
+  document.getElementById('lostList').innerHTML=l.length?l.map((x,i)=>
+   `<div class="item"><div class="av">📦</div><div class="info"><b>${x.item}</b>
+    <small>Region: ${x.region} · ${x.found?'✅ FOUND — collect at '+x.pps:'⏳ Searching…'}</small></div>
+    <button class="del" onclick="me().lost.splice(${i},1);saveDB();renderLost()">🗑</button></div>`).join('')
+   :'<p class="muted">No reports yet.</p>';
+}
+function reportLost(){
+  const g=id=>document.getElementById(id).value.trim();
+  if(!g('l_item')||!g('l_region')){alert('Please enter the item and your region.');return;}
+  const found=Math.random()<0.5;
+  const n=nearestPPS();
+  me().lost.unshift({item:g('l_item'),region:g('l_region'),found,
+    pps:found?`${n.name} (${n.d.toFixed(1)} km away)` : null});
+  saveDB();
+  document.getElementById('l_item').value='';document.getElementById('l_region').value='';
+  renderLost();
+  alert(found?`🎉 Good news! Your item has been FOUND.\n\nPlease collect it at:\n🏠 ${n.name}\n📍 ${n.d.toFixed(1)} km from your location`:
+   '📨 Report submitted. Our volunteers are searching — you will be notified if it is found.');
+}
+
+/* ================= 9 HEALTH ================= */
+function renderHealth(){
+  const p=me().profile||{};
+  document.getElementById('healthBody').innerHTML=`
+   <div class="card"><h3>Your health card</h3>
+    <p style="font-size:13.5px;line-height:1.8">
+    🩸 Blood type: <b>${p.blood||'—'}</b><br>
+    ⚠️ Allergies: <b>${p.allergies||'None recorded'}</b><br>
+    ♿ OKU status: <b>${p.oku||'No'}</b> ${p.okureg?'· Reg: '+p.okureg:''}<br>
+    💊 Medication: <b>${p.med||'—'}</b><br>⏰ Schedule: ${p.medsched||'—'}</p>
+    ${!p.name?'<p class="muted">Tip: fill in your Profile for a complete health card.</p>':''}</div>
+   <div class="card"><h3>Emergency medical hotlines</h3>
+    <p style="font-size:13.5px;line-height:2">
+    🚑 Ambulance / 999 Emergency<br>📞 Hospitals (general line): 03-2615 5555<br>
+    ☎️ Poison Control: 03-7968 5111</p></div>
+   <div class="card"><h3>First aid quick guide</h3>
+    <p class="muted" style="line-height:1.7">Bleeding → apply firm pressure & elevate.<br>
+    Flood water contact → wash with clean water, watch for fever (leptospirosis).<br>
+    Dehydration → small sips of oral rehydration.<br>
+    Stress/anxiety → breathe 4-4-4, reach out to StartAI 🌍</p></div>`;
+}
+
+/* ================= STARTAI ================= */
+function toggleAI(){
+  const p=document.getElementById('aiPanel');
+  p.classList.toggle('hidden');
+  if(!p.classList.contains('hidden')&&!document.getElementById('aiChat').children.length)
+    addMsg('bot',`Hello! 🌍 I'm StartAI, your ReStart assistant.\n\nYou can ask me things like:\n• "how do I prepare for a flood?"\n• "nearest PPS?"\n• "what do I do in a landslide?"\n• "emergency numbers"\n\nI'm here to guide and care for you. 💚`);
+}
+function addMsg(who,t){
+  const c=document.getElementById('aiChat');
+  const d=document.createElement('div');d.className='msg '+who;d.textContent=t;
+  c.appendChild(d);c.scrollTop=c.scrollHeight;
+}
+function sendAI(e){
+  e.preventDefault();
+  const inp=document.getElementById('aiInput');
+  const q=inp.value.trim(); if(!q)return;
+  addMsg('me',q); inp.value='';
+  setTimeout(()=>addMsg('bot',aiReply(q)),500);
+}
+function aiReply(q){
+  const s=q.toLowerCase();
+  if(s.includes('pps')||s.includes('shelter')||s.includes('nearest')){
+    const n=nearestPPS();return `The nearest PPS is 🏠 ${n.name}, about ${n.d.toFixed(1)} km from your GPS location.\nCapacity: ${n.min}–${n.max} persons, currently ${n.occ} sheltering.\nPerson-in-charge: ${n.pic} (${n.phone}).\n\nOpen "PPS Near Me" for the map and route. 🗺️`;
+  }
+  if(s.includes('flood')){
+    return 'Flood safety 🌊:\n1. Move to higher ground immediately; never walk/drive through moving water.\n2. Switch off electricity at the mains if safe.\n3. Bring your preparation kit (water, documents, meds).\n4. Call 999 or use HelpNow "Urgent evacuation" for elderly & children.\nCheck the Routes page — flooded roads are marked ⛔.';
+  }
+  if(s.includes('landslide')){
+    return 'Landslide safety ⛰️:\n1. Evacuate away from the slope path, not downhill along it.\n2. Listen for cracking trees/rumbling — move fast.\n3. Report to JMG & warn neighbours.\n4. After: beware of more slides; check the Safety Checklist before re-entering buildings.';
+  }
+  if(s.includes('emergency')||s.includes('number')||s.includes('call')){
+    return 'Emergency numbers ☎️:\n• 999 — Police / Ambulance / Fire (MERS999)\n• 03-2615 5555 — Hospital Kuala Lumpur general\n• 03-7968 5111 — Poison Control\nSave them in Emergency Contact too!';
+  }
+  if(s.includes('prepare')||s.includes('checklist')||s.includes('kit')){
+    return 'Use the Preparation Checklist ✅ — essentials: documents, insurance, first aid kit, meds, flashlight, 3-day water, ready-to-eat food, radio, powerbank, whistle, clothes. The app tracks your progress % as you tick. Stay ready! 💚';
+  }
+  if(s.includes('sad')||s.includes('stress')||s.includes('anxious')||s.includes('scared')){
+    return "I hear you, and it's okay to feel this way. 💚 You're not alone — ReStart is here with you. Try slow breathing: in 4s, hold 4s, out 4s. Reach your Emergency Contact, and know the response teams and PPS communities care. ReStart, together. 🌿";
+  }
+  if(s.includes('lost')||s.includes('found')){
+    return 'Use Lost & Found 🤔 — report the item and your region. If it is found, the app will direct you to the nearest PPS to collect it.';
+  }
+  if(s.includes('help')||s.includes('water')||s.includes('food')||s.includes('evacuat')){
+    return 'Open HelpNow 🤝 — you can request water/food delivery, medication, urgent evacuation (elderly & children), a 4WD vehicle, or report a power outage. Tickets dispatch to your GPS location.';
+  }
+  if(s.includes('hello')||s.includes('hi')||s.includes('hai')){
+    return 'Hello! 👋 I am StartAI 🌍. Ask me about flood/landslide safety, the nearest PPS, emergency numbers, or how to prepare your kit.';
+  }
+  return "I'm StartAI 🌍 — I can help with disaster prep, flood/landslide guidance, finding the nearest PPS, emergency numbers, HelpNow requests, and emotional support. What would you like to know?";
+}
+
+/* init */
+if(navigator.geolocation){getGPS();}
+</script>
+</body>
+</html>
